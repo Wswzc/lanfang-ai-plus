@@ -53,20 +53,38 @@ def respond(message: str, context: dict | None = None) -> dict:
         raise ValueError("请先输入你的问题")
     if config.llm_ready():
         try:
-            model_message = providers.chat_with_tools([
+            messages = [
                 {"role": "system", "content": "你是岚坊广告设计工作台的中文助手。优先调用提供的业务工具处理营销文案、获客和能力介绍问题。不要声称已生成图片；图片设计请指导用户使用工作台。回答简洁、具体，不编造事实。"},
                 {"role": "user", "content": "用户问题：{}\n背景：{}".format(message, json.dumps(context, ensure_ascii=False))},
-            ], TOOLS)
+            ]
+            model_message = providers.chat_with_tools(messages, TOOLS)
             calls = model_message.get("tool_calls") or []
             results = []
-            for call in calls[:3]:
+            if calls:
+                messages.append(model_message)
+            for index, call in enumerate(calls):
                 function = call.get("function", {})
-                try:
-                    args = json.loads(function.get("arguments") or "{}")
-                    results.append({"name": function.get("name"), "arguments": _execute(function.get("name", ""), args)})
-                except Exception as exc:
-                    results.append({"name": function.get("name", "tool"), "error": str(exc)})
-            reply = model_message.get("content") or "我已处理这项请求，结果已整理在下方。"
+                if index >= 3:
+                    result = {"error": "单次对话最多执行 3 项业务工具。"}
+                    results.append({"name": function.get("name", "tool"), **result})
+                else:
+                    try:
+                        args = json.loads(function.get("arguments") or "{}")
+                        result = _execute(function.get("name", ""), args)
+                        results.append({"name": function.get("name"), "arguments": result})
+                    except Exception as exc:
+                        result = {"error": str(exc)}
+                        results.append({"name": function.get("name", "tool"), **result})
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": call.get("id", ""),
+                    "content": json.dumps(result, ensure_ascii=False),
+                })
+            if calls:
+                final_message = providers.chat_with_tools(messages, TOOLS)
+                reply = final_message.get("content") or "我已处理这项请求，结果已整理在下方。"
+            else:
+                reply = model_message.get("content") or "我已处理这项请求。"
             return {"reply": reply, "tool_calls": results, "source": "ai"}
         except Exception:
             pass

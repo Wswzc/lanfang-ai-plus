@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import config, providers, storage
+from app import agent, config, providers, storage
 from app.main import app
 
 
@@ -123,3 +123,32 @@ def test_gpt_image_request_uses_supported_payload(monkeypatch, sample_png):
     assert image.size == (240, 160)
     assert len(calls) == 1
     assert "response_format" not in calls[0][1]["json"]
+
+
+def test_agent_returns_tool_results_for_a_final_model_response(monkeypatch):
+    requests = []
+    monkeypatch.setattr(config, "llm_ready", lambda: True)
+
+    def fake_chat_with_tools(messages, tools):
+        requests.append([dict(item) for item in messages])
+        if len(requests) == 1:
+            return {
+                "tool_calls": [{
+                    "id": "call_copy_1",
+                    "function": {
+                        "name": "make_marketing_copy",
+                        "arguments": '{"brand":"测试茶铺","industry":"茶饮"}',
+                    },
+                }],
+            }
+        return {"content": "文案已生成，结果可在下方编辑。", "tool_calls": []}
+
+    monkeypatch.setattr(providers, "chat_with_tools", fake_chat_with_tools)
+    result = agent.respond("帮我写茶铺文案")
+
+    assert result["source"] == "ai"
+    assert result["reply"] == "文案已生成，结果可在下方编辑。"
+    assert result["tool_calls"][0]["name"] == "make_marketing_copy"
+    assert requests[1][-1]["role"] == "tool"
+    assert requests[1][-1]["tool_call_id"] == "call_copy_1"
+    assert "headlines" in requests[1][-1]["content"]
