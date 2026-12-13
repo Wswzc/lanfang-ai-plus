@@ -31,6 +31,13 @@ TOOL_NAMES = {
     "merge",
     "try_on",
     "recognize",
+    "flip",
+    "upscale",
+    "expand",
+    "erase",
+    "multi_size",
+    "collage",
+    "colorize",
 }
 
 
@@ -409,6 +416,107 @@ def analyze_palette(image: Image.Image) -> dict:
     return {"kind": "palette", "colors": colors, "image": swatch_image(colors)}
 
 
+def _cover(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+    image = image.convert("RGB")
+    scale = max(size[0] / image.width, size[1] / image.height)
+    resized = image.resize((max(1, int(image.width * scale)), max(1, int(image.height * scale))), Image.Resampling.LANCZOS)
+    left = (resized.width - size[0]) // 2
+    top = (resized.height - size[1]) // 2
+    return resized.crop((left, top, left + size[0], top + size[1]))
+
+
+def _contain(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+    image = image.convert("RGB")
+    image.thumbnail(size, Image.Resampling.LANCZOS)
+    canvas = Image.new("RGB", size, (255, 255, 255))
+    canvas.paste(image, ((size[0] - image.width) // 2, (size[1] - image.height) // 2))
+    return canvas
+
+
+def flip(image: Image.Image) -> Image.Image:
+    return image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+
+def expand(image: Image.Image, ratio: float = 0.2) -> Image.Image:
+    ratio = max(0.05, min(0.6, float(ratio or 0.2)))
+    return inpaint_blank(image, ratio)
+
+
+def erase(image: Image.Image, region: str = "") -> Image.Image:
+    rgb = np.array(image.convert("RGB"))
+    height, width = rgb.shape[:2]
+    mask = np.zeros((height, width), np.uint8)
+    if region and "," in region:
+        try:
+            x, y, w, h = [float(part) for part in region.split(",")[:4]]
+            x0, y0 = int(x * width), int(y * height)
+            x1, y1 = int((x + w) * width), int((y + h) * height)
+        except ValueError:
+            x0, y0, x1, y1 = int(width * 0.3), int(height * 0.3), int(width * 0.7), int(height * 0.7)
+    else:
+        x0, y0, x1, y1 = int(width * 0.28), int(height * 0.3), int(width * 0.72), int(height * 0.7)
+    x0, x1 = max(0, min(x0, x1)), min(width, max(x0, x1))
+    y0, y1 = max(0, min(y0, y1)), min(height, max(y0, y1))
+    mask[y0:y1, x0:x1] = 255
+    mask = cv2.dilate(mask, np.ones((9, 9), np.uint8), iterations=1)
+    return Image.fromarray(cv2.inpaint(rgb, mask, 5, cv2.INPAINT_TELEA))
+
+
+def multi_size(image: Image.Image) -> dict:
+    sizes = [(1080, 1080), (1080, 1440), (1200, 628), (1920, 1080), (750, 1000)]
+    outputs = []
+    for width, height in sizes:
+        background = _cover(image, (width, height)).filter(ImageFilter.GaussianBlur(24))
+        background = ImageEnhance.Brightness(background).enhance(0.86)
+        foreground = _contain(image, (int(width * 0.82), int(height * 0.82)))
+        mask = Image.new("L", foreground.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, foreground.width, foreground.height), 6, fill=255)
+        background.paste(foreground, ((width - foreground.width) // 2, (height - foreground.height) // 2), mask)
+        outputs.append(background)
+    return {"kind": "multi_size", "images": outputs, "sizes": ["{}×{}".format(w, h) for w, h in sizes]}
+
+
+def collage(images: list[Image.Image], columns: int = 2) -> Image.Image:
+    items = [item for item in images if item is not None]
+    if len(items) < 2:
+        raise ValueError("多图拼贴至少需要两张图")
+    items = items[:4]
+    columns = 2 if len(items) <= 4 else 3
+    rows = (len(items) + columns - 1) // columns
+    cell_w, cell_h = 560, 420
+    gap = 16
+    width = columns * cell_w + gap * (columns + 1)
+    height = rows * cell_h + gap * (rows + 1)
+    canvas = Image.new("RGB", (width, height), (244, 240, 232))
+    for index, item in enumerate(items):
+        col, row = index % columns, index // columns
+        x = gap + col * (cell_w + gap)
+        y = gap + row * (cell_h + gap)
+        canvas.paste(_cover(item, (cell_w, cell_h)), (x, y))
+    return canvas
+
+
+def colorize(image: Image.Image) -> Image.Image:
+    rgb = np.array(image.convert("RGB"))
+    saturation = float(cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)[:, :, 1].mean())
+    if saturation > 42:
+        return enhance(image)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
+    anchors = np.array([38, 92, 158, 214, 252], np.float32) / 255.0
+    colors = np.array(
+        [
+            [38, 42, 58],
+            [96, 88, 86],
+            [168, 132, 108],
+            [214, 186, 158],
+            [250, 242, 226],
+        ],
+        np.float32,
+    )
+    out = np.stack([np.interp(gray, anchors, colors[:, channel]) for channel in range(3)], axis=2)
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB").filter(ImageFilter.UnsharpMask(radius=1.4, percent=90, threshold=2))
+
+
 def run_tool(
     name: str,
     image: Image.Image,
@@ -418,6 +526,9 @@ def run_tool(
     height: int = 0,
     mode: str = "",
     instruction: str = "",
+    ratio: float = 0.0,
+    region: str = "",
+    more: list[Image.Image] | None = None,
 ):
     if name not in TOOL_NAMES:
         raise KeyError(name)
@@ -457,5 +568,22 @@ def run_tool(
         return merge(image, second)
     if name == "try_on":
         return try_on(image, second, instruction)
+    if name == "flip":
+        return flip(image)
+    if name == "upscale":
+        from app import upscale as upscale_module
+
+        result, _ = upscale_module.upscale(image, max(2, min(4, int(width or 2))))
+        return result
+    if name == "expand":
+        return expand(image, ratio or (width / 100.0 if width else 0.2))
+    if name == "erase":
+        return erase(image, region)
+    if name == "multi_size":
+        return multi_size(image)
+    if name == "collage":
+        return collage([image, second] + list(more or []), int(width or 2))
+    if name == "colorize":
+        return colorize(image)
     info = recognize(image)
     return {"kind": "analysis", "data": info, "colors": info["colors"], "image": swatch_image(info["colors"])}

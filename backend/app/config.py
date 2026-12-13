@@ -40,7 +40,7 @@ def image_base() -> str:
 
 
 def image_model() -> str:
-    return _env("IMAGE_MODEL") or "gpt-image-2.6-sunburst"
+    return _env("IMAGE_MODEL") or "gpt-image-1"
 
 
 def llm_key() -> str:
@@ -52,7 +52,19 @@ def llm_base() -> str:
 
 
 def llm_model() -> str:
-    return _env("LLM_MODEL") or "gpt-6-luna"
+    return _env("LLM_MODEL") or "gpt-4o-mini"
+
+
+def upscale_base() -> str:
+    return _env("UPSCALE_API_BASE").rstrip("/")
+
+
+def upscale_key() -> str:
+    return _env("UPSCALE_API_KEY")
+
+
+def upscale_ready() -> bool:
+    return bool(upscale_base() and upscale_key())
 
 
 def image_ready() -> bool:

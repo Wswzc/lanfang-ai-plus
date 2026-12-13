@@ -67,14 +67,31 @@ def image_edit(image: Image.Image, prompt: str) -> Image.Image:
         raise ProviderError("图像编辑调用失败：{}".format(_error_message(exc))) from exc
 
 
+def _post_chat(base: str, key: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """兼容不同 OpenAI-like 服务：token 字段和 temperature 的差异自动重试。"""
+    url = base.rstrip("/") + "/chat/completions"
+    response = httpx.post(url, headers=_headers(key), json=payload, timeout=90)
+    if response.status_code == 400:
+        retry = dict(payload)
+        text = response.text.lower()
+        if "max_tokens" in text and "max_completion_tokens" in text:
+            retry.pop("max_tokens", None)
+            retry["max_completion_tokens"] = payload.get("max_tokens", 1200)
+        elif "temperature" in text:
+            retry.pop("temperature", None)
+        if retry != payload:
+            response = httpx.post(url, headers=_headers(key), json=retry, timeout=90)
+    response.raise_for_status()
+    return response.json()
+
+
 def chat(messages: list[dict[str, str]], temperature: float = 0.7, max_tokens: int = 1200) -> str:
     if not config.llm_ready():
         raise ProviderError("对话服务未配置 API 密钥")
-    payload = {"model": config.llm_model(), "messages": messages, "temperature": temperature, "max_completion_tokens": max_tokens}
+    payload = {"model": config.llm_model(), "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
     try:
-        response = httpx.post(config.llm_base() + "/chat/completions", headers=_headers(config.llm_key()), json=payload, timeout=90)
-        response.raise_for_status()
-        return str(response.json()["choices"][0]["message"].get("content") or "").strip()
+        data = _post_chat(config.llm_base(), config.llm_key(), payload)
+        return str(data["choices"][0]["message"].get("content") or "").strip()
     except Exception as exc:
         raise ProviderError("对话服务调用失败：{}".format(_error_message(exc))) from exc
 
@@ -82,11 +99,10 @@ def chat(messages: list[dict[str, str]], temperature: float = 0.7, max_tokens: i
 def chat_with_tools(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
     if not config.llm_ready():
         raise ProviderError("对话服务未配置 API 密钥")
-    payload = {"model": config.llm_model(), "messages": messages, "tools": tools, "tool_choice": "auto", "temperature": 0.2, "reasoning_effort": "none", "max_completion_tokens": 1200}
+    payload = {"model": config.llm_model(), "messages": messages, "tools": tools, "tool_choice": "auto", "temperature": 0.2, "max_tokens": 1200}
     try:
-        response = httpx.post(config.llm_base() + "/chat/completions", headers=_headers(config.llm_key()), json=payload, timeout=90)
-        response.raise_for_status()
-        return response.json()["choices"][0]["message"]
+        data = _post_chat(config.llm_base(), config.llm_key(), payload)
+        return data["choices"][0]["message"]
     except Exception as exc:
         raise ProviderError("AI 工具调度失败：{}".format(_error_message(exc))) from exc
 

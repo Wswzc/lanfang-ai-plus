@@ -1,10 +1,81 @@
-# 岚坊广告设计工作台
+# 岚坊 AI+ · 广告设计 AI 工具平台
 
-面向广告设计与制作团队的原创工作台，提供设计提案、平面稿空间预览、图片处理、SVG 色块矢量化、营销文案、获客计划和任务助手。界面与示范案例为独立创作，没有复制参考站点的品牌素材或文案。
+面向广告设计与制作场景的 AI 工作台：从门头、文化墙、景观小品，到海报、菜单、包装、电商图与视频分镜，把一句 brief 变成可以继续修改的方案。前后端均可本地运行，不配置模型密钥也能完成排版、图片处理和空间预览。
+
+> 本项目是独立实现，界面结构与行业功能分类参考了同类广告设计平台，但品牌名、文案、案例、示例图和代码均为原创或程序生成，没有复制参考站点的素材与文案。生成结果为方案草稿，制作前请核对尺寸、材质、版权与文案事实。
+
+## 功能全景
+
+### 门户首页
+
+- 蓝紫渐变 Hero、自然语言创作框、参考图、比例选择与热门功能标签。
+- 8 张主功能卡（3 大 + 5 小），带按需生成的功能预览图。
+- 8 个分类、37 类广告设计场景：文化建设、图文广告、品牌视觉、活动展陈、标识标牌、活动物料、包装、电商与新媒体。
+- 视频生成区、26 个 AI 图片工具的 8 大分组、最近使用、新手教程与客服 / 教程悬浮面板。
+- 全局搜索、响应式导航、登录说明弹窗、图片灯箱与本地作品工作台。
+
+### 设计工作台（37 类场景）
+
+文化建设：文化墙、浮雕墙、景观小品、门头招牌。
+
+图文广告：海报、名片、折页、单页、画册、台历、工牌 / 胸卡、不干胶、菜单、车贴、电梯广告、高炮、喷绘、写真、灯箱、展板、易拉宝 / 展架。
+
+品牌视觉：LOGO、VI、IP 形象。活动展陈：美陈、活动美陈、会议美陈、婚礼美陈、展台。另有标识标牌、活动物料、包装、电商主图、Banner、直播背景、朋友圈海报、旅游邀约海报。
+
+工作台支持品牌、行业、风格、材质、氛围、副标题和补充说明；一次生成 1-4 个方向；可切换比例；可下载 PNG；文化墙等场景附带按面积、工艺、复杂度估算的参考报价区间。
+
+### 独立功能页
+
+- **自由创作生图**：文本生图，支持参考图、风格、比例与多张输出。配置图像模型时调用模型，否则生成本地抽象构图 + 字体排版。
+- **图片转矢量 / 分层**：主色量化、轮廓提取、SVG 输出，按色层拆分并逐层下载；另有线稿描摹模式。
+- **图片转高清**：2× / 4× 放大、边缘保留与锐化；可接外部超分服务；提供前后对比滑杆。
+- **AI 实用工具**：26 种能力，包含抠图、换背景、去阴影、加阴影、重新打光、尺寸调整、增强、修复、摆正、精修、改色、配色分析、线稿、实景转平面、结构特效、扩图、消除、多尺寸导出、拼图、老照片上色、图像识别等。
+- **平面转空间**：把设计稿按单应透视贴进大堂、走廊、展厅、店面等空间，支持不同光线。
+- **店铺一键装修**：可选上传户型图，按奶茶、咖啡、服装、便利店、餐饮、药妆生成带招牌、吧台、货架、灯光与座位的装修示意。
+- **效果图转 3D**：从画面明暗估算高度场，生成 3D 预览，并导出 OBJ + MTL + 贴图，可导入 Blender / C4D / 3ds Max。
+- **视频生成**：数字人、爆款复刻、首尾帧动画、直播切片；生成四镜头分镜、字幕、关键帧和 GIF 动态预览。
+- **AI 智能获客**：GEO 内容包（品牌事实、FAQ、关键词簇、平台分发计划、JSON-LD、权威信号清单）、合规获客计划、营销文案。
+- **AI 技能助手**：多轮工具调用，可调用设计生成、营销文案、获客计划、GEO、工具推荐与视频分镜，并把图片结果直接回显在对话里。
+- **案例库 / 工作台 / 教程**：12 个虚构案例、最近作品、使用说明与 FAQ。
+
+## 技术架构
+
+```
+frontend/
+  index.html          门户骨架、导航、客服悬浮面板、SEO 元信息
+  public/app.css      设计系统与响应式布局
+  public/js/          原生 ES Modules：core / 路由 / 首页 / 工作台 / 工具 / 空间 / 视频 / 获客 / 助手
+backend/app/
+  main.py             FastAPI 路由、上传校验、输出与历史
+  catalog.py          8 分类、37 场景、示例 brief、首页入口卡
+  render_design.py    基础提案渲染器（文化墙、门头、LOGO、IP、包装等）
+  render_ext.py       扩展渲染器（印刷、VI、美陈、展台、电商、视频等）
+  showcase.py         按需生成门户 / 分类预览图并缓存
+  image_ops.py        19+ 图片算法
+  vectorize.py        色块分层 / 线稿 SVG
+  upscale.py          本地超分 + 可选远程服务
+  freegen.py          文本生图（远程模型 / 本地抽象构图）
+  store.py            店铺装修示意
+  model3d.py          高度场预览与 OBJ 导出
+  video.py            分镜、关键帧与 GIF
+  growth.py           文案、获客计划、GEO 内容包
+  agent.py            多轮工具调用与本地意图回退
+  providers.py        OpenAI 兼容图像 / 对话适配器
+  storage.py          outputs、最近任务、上传校验
+```
+
+**技术选型与实现要点**
+
+- FastAPI + Uvicorn 提供 API 与静态托管，Pydantic 做输入约束。
+- Pillow 负责字体排版、渐变、阴影、透视与 GIF；OpenCV / NumPy 负责量化、轮廓、Canny、inpaint、放大与调色。
+- 设计提案全部由程序绘制：版式、配色、工艺说明与品牌文字都可复现，不依赖随机网络图片。
+- 预览图按需生成并落盘到 `backend/data/showcase/`，第二次访问直接命中缓存。
+- AI 侧采用 OpenAI 兼容的 `/images/generations`、`/images/edits`、`/chat/completions`；对话工具调用为多轮循环，最多 4 轮、每轮最多 3 个工具，异常时自动回退到本地规则。
+- 所有外部调用失败都会回退到本地能力，页面不会因缺少密钥而不可用。
 
 ## 本地启动
 
-需要 Python 3.9 或更新版本。Windows PowerShell：
+需要 Python 3.9+（已在 3.9 与 Pillow 10.4 环境验证）。Windows PowerShell：
 
 ```powershell
 py -3.9 -m venv .venv
@@ -14,30 +85,82 @@ Copy-Item .env.example .env
 uvicorn app.main:app --app-dir backend --reload
 ```
 
-也可以运行 `scripts/start.ps1`。打开 <http://127.0.0.1:8000> 使用工作台；API 文档在 <http://127.0.0.1:8000/docs>。
+或直接运行：
 
-不配置密钥时，设计提案、空间预览、图片工具、矢量化和文案模板可在本机使用。要开启图像生成或对话模型，在 `.env` 中填入兼容 OpenAI API 的地址、模型名和密钥；图像生成会产生供应商费用。密钥只从服务端环境变量读取，不会传给浏览器。
+```powershell
+.\scripts\start.ps1
+```
 
-首次接入时，先从 [OpenAI API 控制台创建密钥](https://platform.openai.com/api-keys)，再把它填入项目根目录的 `.env`。可只填写 `OPENAI_API_KEY` 供图像与对话共用，也可分别填写 `IMAGE_API_KEY` 和 `LLM_API_KEY`。修改后重启服务；不要把真实密钥贴进聊天或提交到 Git。
+打开 <http://127.0.0.1:8000>，API 文档在 <http://127.0.0.1:8000/docs>。默认端口 8000。
 
-图像提供方采用单次生成/编辑接口；助手使用函数工具调用，把获客和文案任务路由到本地业务函数。OpenAI 默认模型可在 `.env` 覆盖。接入思路参考 [图像生成指南](https://developers.openai.com/api/docs/guides/image-generation)、[函数调用指南](https://developers.openai.com/api/docs/guides/function-calling) 和 [模型目录](https://developers.openai.com/api/docs/models)。
+## 配置模型（可选）
 
-## 已有能力
+复制 `.env.example` 为 `.env`，填入任意 OpenAI 兼容服务：
 
-- 11 类广告场景提案：门头、文化墙、标识、活动、包装、电商图、海报、LOGO、IP、美陈和景观小品。
-- 平面稿空间预览：6 个可选空间、3 种灯光和单应透视贴图。
-- 19 种图片处理：抠图、背景替换、光影、尺寸、增强、修复、改色、配色分析、线稿、网点和图像识别等。
-- 位图分色与 SVG 导出。
-- 营销文案、合规获客计划和带工具调用的助手。
-- 本地 PNG/SVG 输出与最近任务记录。
+```ini
+IMAGE_API_BASE=https://api.openai.com/v1
+IMAGE_API_KEY=sk-...
+IMAGE_MODEL=gpt-image-1
+
+LLM_API_BASE=https://api.openai.com/v1
+LLM_API_KEY=sk-...
+LLM_MODEL=gpt-4o-mini
+```
+
+- 图像接口需支持 `/images/generations` 与 `/images/edits`。
+- 对话接口需支持 `/chat/completions` 与 `tools` 函数调用。
+- 国内服务可使用各自兼容地址与模型 ID（如火山方舟、硅基流动、阿里云百炼兼容模式），以服务商文档为准。
+- 超分服务可选：`UPSCALE_API_BASE` + `UPSCALE_API_KEY`，约定 `POST {BASE}/upscale` 返回 `image` / `b64_json` / `url`。
+- 密钥只从服务端环境变量读取，不会出现在前端代码或页面里。
 
 ## 主要接口
 
-- `GET /api/health`、`GET /api/meta`、`GET /api/cases`、`GET /api/history`
-- `POST /api/design/generate`、`POST /api/space/compose`
-- `POST /api/tools/{tool_id}`、`POST /api/vectorize`
-- `POST /api/growth/copy`、`POST /api/growth/lead-plan`、`POST /api/agent`
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/health` | 运行状态与模型配置 |
+| GET | `/api/meta` | 分类、37 场景、工具、视频、比例、教程 |
+| GET | `/api/cases` | 12 个虚构案例 |
+| GET | `/api/showcase/{id}.png` | 功能预览图（缓存） |
+| POST | `/api/design/generate` | 场景提案，1-4 个方向 |
+| POST | `/api/design/quote` | 材质参考报价区间 |
+| POST | `/api/freegen` | 文本生图（可带参考图） |
+| POST | `/api/vectorize` | SVG 色块 / 分层 / 线稿 |
+| POST | `/api/upscale` | 2× / 4× 放大 |
+| POST | `/api/tools/{tool_id}` | 26 种图片处理 |
+| POST | `/api/space/compose` | 平面稿空间合成 |
+| POST | `/api/store/render` | 店铺装修示意 |
+| POST | `/api/model3d` | 3D 预览 + OBJ / MTL / 贴图 |
+| POST | `/api/video/generate` | 分镜 + 关键帧 + GIF |
+| POST | `/api/growth/copy` | 营销文案 |
+| POST | `/api/growth/lead-plan` | 合规获客计划 |
+| POST | `/api/growth/geo-plan` | GEO 内容包 |
+| POST | `/api/agent` | 多轮工具调用助手 |
+| GET | `/api/history` | 最近任务 |
+| GET | `/api/download/{file}` | 下载输出文件 |
 
-## 注意
+## 测试
 
-本项目是独立实现的原型，不属于参考网站。空间预览为示意模型；本地抠图、试穿和矢量化是传统图像算法的草稿效果。用于制作、报价或对外发布前，请确认尺寸、工艺、素材权利和文案事实。
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+覆盖：门户与元数据、场景提案与下载、工具与 SVG 分层、高清放大、空间合成、店铺装修、3D 导出、自由生图、视频分镜、GEO、工具调用助手与错误输入。全部测试使用本地回退，不需要密钥。
+
+## 目录与产物
+
+- 生成结果：`backend/data/outputs/`（已被 Git 忽略）。
+- 历史记录：`backend/data/history.jsonl`（已被 Git 忽略）。
+- 预览缓存：`backend/data/showcase/`（已被 Git 忽略，可安全删除后重新生成）。
+
+## 已知边界
+
+- 本地排版不等于真实摄影效果；人物、材质与光线需要图像模型或专业渲染。
+- 图像模型对中文字形控制较弱，系统会在 AI 图上重新叠加品牌文字条；正式稿请用矢量文字重排。
+- 3D 为高度场示意（88×88 网格），用于体块沟通，不替代建模与施工图。
+- 报价为参考区间，不含物业审批、吊装、夜间施工与特殊工艺。
+- 矢量化、抠图、老照片上色等传统算法适合草稿；印刷前请检查路径、最小线宽与色彩模式。
+- GEO 内容不承诺任何平台排名，只帮助品牌信息被检索与引用。
+
+## License / 使用说明
+
+本仓库用于学习、演示与二次开发。参考站点的商标、图片、文案与素材不包含在本项目中；请勿将本项目生成的虚构案例冒充真实客户案例对外宣传。

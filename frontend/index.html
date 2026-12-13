@@ -3,41 +3,112 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#f5f4f0" />
-  <meta name="description" content="岚坊广告设计工作台：设计提案、空间预览、图片处理和营销文案。" />
-  <title>岚坊 · 广告设计工作台</title>
+  <meta name="theme-color" content="#f7faff" />
+  <title>岚坊AI+_广告设计AI工具平台_文生图与文化墙平面转3D</title>
+  <meta name="description" content="岚坊AI+ 提供文生图、门头招牌、文化墙、文化墙平面转3D、AI技能助手、图片转矢量、视频分镜和AI智能获客等广告行业AI工具，帮助广告设计与制作更高效落地。" />
+  <meta name="keywords" content="岚坊AI+,广告设计AI工具,文生图,门头招牌,文化墙,文化墙平面转3D,AI技能助手,图片转矢量,AI智能获客" />
+  <link rel="canonical" href="/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="岚坊AI+_广告设计AI工具平台" />
+  <meta property="og:description" content="广告行业 AI 设计工作台：设计提案、空间预览、图片工具、视频分镜与 AI 获客。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23165DFF'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3E岚%3C/text%3E%3C/svg%3E" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"岚坊AI+","description":"面向广告行业的AI设计工具平台","potentialAction":{"@type":"SearchAction","target":"/#/search?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
   <link rel="stylesheet" href="/static/app.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand-lockup" href="#" data-page="design"><span class="brand-mark">岚</span><span><strong>岚坊</strong><small>广告设计工作台</small></span></a>
-      <div class="workspace-label">创作空间 <span>⌄</span></div>
-      <nav id="navigation" aria-label="主导航">
-        <button class="nav-item active" data-page="design"><span class="nav-icon">✳</span><span>设计提案</span><kbd>01</kbd></button>
-        <button class="nav-item" data-page="space"><span class="nav-icon">▱</span><span>平面转空间</span></button>
-        <button class="nav-item" data-page="tools"><span class="nav-icon">◈</span><span>图片工具箱</span></button>
-        <button class="nav-item" data-page="vector"><span class="nav-icon">⌁</span><span>图片转矢量</span></button>
-        <div class="nav-divider"></div>
-        <div class="nav-caption">增长与灵感</div>
-        <button class="nav-item" data-page="copy"><span class="nav-icon">✎</span><span>营销文案</span></button>
-        <button class="nav-item" data-page="agent"><span class="nav-icon">✦</span><span>AI 技能助手</span><span class="new-pill">AI</span></button>
-        <button class="nav-item" data-page="cases"><span class="nav-icon">▦</span><span>灵感案例</span></button>
-        <button class="nav-item" data-page="history"><span class="nav-icon">◷</span><span>最近作品</span></button>
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/" aria-label="岚坊AI+ 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38"><defs><linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#017CFF"/><stop offset="1" stop-color="#6760FD"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#brandGrad)"/><path d="M12 11h6l6 9 6-9h6L25.5 28 12 11z" fill="#fff" opacity=".95"/><circle cx="30" cy="12" r="3" fill="#7EE7FF"/></svg>
+        </span>
+        <span class="brand-copy"><strong>岚坊<span>AI+</span></strong><small>AI聚合平台 · 自研知识库，出图稳定可落地</small></span>
+      </a>
+      <nav class="main-nav" id="main-nav" aria-label="主导航">
+        <a href="#/" data-nav="home">首页</a>
+        <a href="#/studio/culture_wall" data-nav="wall">文化墙材质效果·报价</a>
+        <div class="nav-item has-menu">
+          <button type="button" data-nav="gen">文生图 <span class="caret">▾</span></button>
+          <div class="nav-menu">
+            <a href="#/freegen"><b>自由创作生图</b><small>文本描述生成视觉稿</small></a>
+            <a href="#/studio/poster"><b>场景全案</b><small>海报、门头、包装等 37 类</small></a>
+            <a href="#/vector"><b>图片转矢量</b><small>SVG 色块与分层</small></a>
+            <a href="#/model3d"><b>效果图转 3D</b><small>高度场与 OBJ 导出</small></a>
+          </div>
+        </div>
+        <div class="nav-item has-menu">
+          <button type="button" data-nav="catalog">场景全案 <span class="caret">▾</span></button>
+          <div class="nav-menu wide" id="catalog-menu"></div>
+        </div>
+        <div class="nav-item has-menu">
+          <button type="button" data-nav="video">视频 <span class="caret">▾</span></button>
+          <div class="nav-menu" id="video-menu"></div>
+        </div>
+        <a href="#/tools" data-nav="tools">AI实用工具</a>
+        <a href="#/geo" data-nav="geo">AI智能获客</a>
+        <a href="#/cases" data-nav="cases">案例库</a>
+        <a href="#/workspace" data-nav="workspace">工作台</a>
+        <a href="#/guide" data-nav="guide">定制合作</a>
       </nav>
-      <div class="sidebar-bottom">
-        <div class="provider-card"><div class="provider-heading"><span class="status-dot" id="provider-dot"></span><strong id="provider-title">本地创作模式</strong></div><p id="provider-description">提案渲染与图片工具可直接使用</p><button class="text-button" id="provider-help">配置 AI 服务 →</button></div>
-        <div class="user-row"><div class="avatar">岚</div><span><strong>我的工作台</strong><small>本地项目空间</small></span><span class="more">···</span></div>
+      <div class="header-actions">
+        <button class="icon-btn header-search" id="header-search" aria-label="搜索功能">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+        </button>
+        <button class="login-btn" id="login-btn">登录</button>
+        <button class="menu-toggle" id="menu-toggle" aria-label="展开导航">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
       </div>
-    </aside>
-    <main class="main-shell">
-      <header class="topbar"><div class="breadcrumbs"><span>岚坊</span><span class="crumb-slash">/</span><strong id="page-crumb">设计提案</strong></div><div class="top-actions"><span class="today-label" id="today-label"></span><button class="icon-button" id="refresh-history" title="刷新状态">↻</button><div class="avatar avatar-small">岚</div></div></header>
-      <div id="view" class="view"></div>
-      <footer class="footer">岚坊工作台 <span>·</span> 生成内容为方案草稿，请在制作前核对尺寸、材质与文案</footer>
-    </main>
-  </div>
+    </div>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark small">
+          <svg viewBox="0 0 40 40" width="30" height="30"><rect width="40" height="40" rx="12" fill="#165DFF"/><path d="M12 11h6l6 9 6-9h6L25.5 28 12 11z" fill="#fff" opacity=".95"/></svg>
+        </span>
+        <div><strong>岚坊 AI+</strong><p>广告设计 AI 工具平台 · 本地可运行的独立实现</p></div>
+      </div>
+      <div class="footer-links">
+        <a href="#/guide">操作教程</a>
+        <a href="#/cases">案例库</a>
+        <a href="#/tools">图片工具</a>
+        <a href="#/geo">AI 获客</a>
+        <a href="/docs" target="_blank" rel="noreferrer">API 文档</a>
+      </div>
+      <p class="footer-note">本站为演示与学习用途的独立实现，界面与功能参考广告设计行业常见形态，品牌素材与文案均为原创或程序生成。生成内容为方案草稿，制作前请核对尺寸、材质、版权与文案事实。</p>
+    </div>
+  </footer>
+
+  <aside class="support-dock" id="support-dock">
+    <section class="dock-card">
+      <div class="dock-head"><span>联系客服</span><button class="dock-min" data-dock="support" aria-label="收起">−</button></div>
+      <div class="dock-body">
+        <div class="qr-fake" aria-label="演示二维码"><span class="qr-corner a"></span><span class="qr-corner b"></span><span class="qr-corner c"></span><i></i></div>
+        <p>微信扫一扫联系客服</p>
+        <button class="dock-action" id="copy-wechat">复制客服微信</button>
+        <small class="dock-tip">演示二维码，不可真实扫描</small>
+      </div>
+    </section>
+    <section class="dock-card dock-guide">
+      <div class="dock-head"><span>操作教程<em>（新手必看）</em></span><button class="dock-min" data-dock="guide" aria-label="收起">−</button></div>
+      <div class="dock-body">
+        <p class="dock-desc">从选择场景、填写 brief 到下载提案，四步走完。</p>
+        <a class="dock-action" href="#/guide">立即查看</a>
+      </div>
+    </section>
+    <button class="dock-reopen" id="dock-reopen" hidden>客服 / 教程</button>
+  </aside>
+
   <div id="toast" class="toast" role="status"></div>
-  <div id="lightbox" class="lightbox" hidden><button class="lightbox-close" aria-label="关闭">×</button><img alt="作品预览" /></div>
-  <script src="/static/app.js" defer></script>
+  <div id="modal-root"></div>
+  <div id="lightbox" class="lightbox" hidden>
+    <button class="lightbox-close" aria-label="关闭">×</button>
+    <img alt="作品预览" />
+  </div>
+  <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>

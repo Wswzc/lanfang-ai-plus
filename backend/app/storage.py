@@ -63,6 +63,13 @@ def save_text(text: str, prefix: str, ext: str) -> str:
     return "/outputs/" + name
 
 
+def save_bytes(data: bytes, prefix: str, ext: str) -> str:
+    ensure()
+    name = "{}-{}.{}".format(prefix, uuid.uuid4().hex[:12], ext)
+    (OUT / name).write_bytes(data)
+    return "/outputs/" + name
+
+
 def remember(kind: str, payload: dict) -> None:
     ensure()
     record = {

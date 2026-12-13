@@ -70,6 +70,24 @@ TOOLS = [
     {"id": "merge", "name": "多图合一", "group": "画面", "hint": "两张图并排"},
     {"id": "try_on", "name": "服装试穿示意", "group": "画面", "hint": "没有模型时只出位置示意"},
     {"id": "recognize", "name": "图像识别", "group": "画面", "hint": "尺寸、主色、明暗和画面类型"},
+    {"id": "flip", "name": "水平翻转", "group": "背景", "hint": "镜像画面，检查文字方向"},
+    {"id": "upscale", "name": "高清放大", "group": "画质", "hint": "2× / 4× 超分，文字边缘更清楚"},
+    {"id": "expand", "name": "智能扩图", "group": "画面", "hint": "向外扩一圈并用邻域补边"},
+    {"id": "erase", "name": "AI 消除", "group": "画面", "hint": "框选区域做内容填充，去掉杂物或水印"},
+    {"id": "multi_size", "name": "多尺寸导出", "group": "画质", "hint": "一次导出方图、竖图、横版和朋友圈尺寸"},
+    {"id": "collage", "name": "在线拼图", "group": "画面", "hint": "2-4 张图拼成带留白的版面"},
+    {"id": "colorize", "name": "老照片上色", "group": "画质", "hint": "按明暗映射肤色与暖色，可继续精修"},
+]
+
+TOOL_GROUPS = [
+    {"id": "edit", "name": "图片在线编辑", "desc": "背景一键替换、智能配色、翻转", "tools": ["replace_bg", "remove_bg", "palette", "recolor", "flip"], "accent": "#6366f1"},
+    {"id": "quality", "name": "画质优化修复", "desc": "AI 变清晰、老照片修复、模糊图片转高清", "tools": ["upscale", "enhance", "repair", "colorize"], "accent": "#0ea5e9"},
+    {"id": "modify", "name": "内容智能修改", "desc": "AI 改图、AI 消除、多文本批量替换", "tools": ["erase", "expand", "inpaint_blank", "try_on"], "accent": "#f59e0b"},
+    {"id": "format", "name": "格式与图层处理", "desc": "转线稿、实景转平面、矢量分层", "tools": ["lineart", "photo_to_flat"], "accent": "#8b5cf6"},
+    {"id": "size", "name": "尺寸扩展处理", "desc": "智能扩图、尺寸一键调整、多尺寸设计", "tools": ["multi_size", "resize", "expand"], "accent": "#14b8a6"},
+    {"id": "analyze", "name": "图像识别与分析", "desc": "物体识别、场景识别、配色提取", "tools": ["recognize", "palette"], "accent": "#ec4899"},
+    {"id": "product", "name": "商品专题处理", "desc": "商品精修、一键摆正、全能打光、结构特效", "tools": ["retouch", "straighten", "relight", "add_shadow", "remove_shadow", "structure_fx"], "accent": "#f97316"},
+    {"id": "batch", "name": "多图批量处理", "desc": "在线拼图、图片拼接、多图合一", "tools": ["collage", "merge"], "accent": "#22c55e"},
 ]
 
 FX_MODES = [
@@ -89,5 +107,6 @@ def payload() -> dict:
         "lightings": LIGHTINGS,
         "wall_themes": WALL_THEMES,
         "tools": TOOLS,
+        "tool_groups": TOOL_GROUPS,
         "fx_modes": FX_MODES,
     }

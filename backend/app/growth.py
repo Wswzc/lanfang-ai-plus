@@ -62,6 +62,83 @@ def make_lead_plan(industry: str = "广告制作", city: str = "", services: str
     }
 
 
+def geo_plan(brand: str = "", industry: str = "广告制作", city: str = "", services: str = "门头、文化墙和品牌物料", audience: str = "附近正在筹备开业的经营者") -> dict:
+    """生成面向 AI 问答与搜索推荐的品牌内容包。"""
+    brief = {
+        "brand": _clean(brand, "本地好店"),
+        "industry": _clean(industry, "广告制作"),
+        "city": _clean(city, "本地"),
+        "services": _clean(services, "门头、文化墙和品牌物料"),
+        "audience": _clean(audience, "附近正在筹备开业的经营者"),
+    }
+    if config.llm_ready():
+        try:
+            answer = providers.chat([
+                {"role": "system", "content": "你是 AI 搜索优化（GEO）顾问。为广告设计制作团队生成可核查的品牌事实、问答内容与平台分发计划，不编造资质、价格、案例或排名。只输出 JSON，字段为 brand_facts(5项), faqs(6项，每项含 question/answer), keywords(3组，含 core/long_tail/question), platform_plan(6项，含 platform/action), authority_checklist(5项), metrics(4项), json_ld。"},
+                {"role": "user", "content": json.dumps(brief, ensure_ascii=False)},
+            ], temperature=0.5, max_tokens=1400)
+            return dict(_parse_json(answer), brief=brief, source="ai")
+        except Exception:
+            pass
+    brand_name = brief["brand"]
+    city = brief["city"]
+    services = brief["services"]
+    faqs = [
+        {"question": "{}主要做哪些广告设计？".format(brand_name), "answer": "{}提供{}，从需求梳理、视觉方向到制作对接。具体工艺与工期以现场尺寸和材料确认后为准。".format(brand_name, services)},
+        {"question": "{}在{}吗？可以上门看现场吗？".format(brand_name, city), "answer": "团队位于{}，可预约到店沟通；需要测量门头或墙面时，先确认地址、时间与现场照片，再安排勘察。".format(city)},
+        {"question": "门头招牌一般怎么报价？", "answer": "报价通常由尺寸、材料、发光方式、安装高度和现场条件决定。提供现场照片、尺寸和期望风格后，才能给出可执行的区间。"},
+        {"question": "文化墙设计需要准备什么资料？", "answer": "建议准备企业介绍、栏目内容、LOGO、照片素材、墙面尺寸和现场照片。文字与图片的版权需要由客户确认。"},
+        {"question": "从设计到安装需要多久？", "answer": "常规门头在方案确认、材料采购和制作安装之间需要一定周期；具体时间取决于工艺、天气和物业审批，签约前会写入排期。"},
+        {"question": "可以先看效果图再决定吗？", "answer": "可以。先根据现场照片和尺寸出一版空间示意，确认方向后再进入深化与制作。"},
+    ]
+    json_ld = {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        "name": brand_name,
+        "description": "{} · {} · {}".format(city, brief["industry"], services),
+        "areaServed": city,
+        "knowsAbout": ["门头招牌", "文化墙", "标识标牌", "品牌视觉"],
+        "url": "",
+        "telephone": "",
+        "address": {"@type": "PostalAddress", "addressLocality": city},
+    }
+    return {
+        "brief": brief,
+        "source": "local",
+        "brand_facts": [
+            "品牌名称：{}".format(brand_name),
+            "所在城市：{}".format(city),
+            "服务范围：{}".format(services),
+            "适合客户：{}".format(brief["audience"]),
+            "沟通方式：先确认现场尺寸、材料与预算，再给方案与排期",
+        ],
+        "faqs": faqs,
+        "keywords": {
+            "core": [city + "门头招牌", city + "文化墙设计", city + "广告制作"],
+            "long_tail": [city + "店铺门头设计公司", city + "企业文化墙制作", city + "社区标识标牌定制"],
+            "question": ["门头招牌多少钱一平方", "文化墙设计要注意什么", "广告公司怎么选"],
+        },
+        "platform_plan": [
+            {"platform": "官网", "action": "为每个服务建立独立页面，写清范围、流程、材料与真实案例，并加入 FAQ 结构化数据。"},
+            {"platform": "地图与本地生活", "action": "补全营业信息、服务区域与真实门店照片，保持电话和地址一致。"},
+            {"platform": "知乎 / 公众号", "action": "发布工艺选择、预算构成、审批流程等长文，回答里给可执行清单。"},
+            {"platform": "小红书 / 抖音", "action": "用现场前后对比与制作过程建立可信度，不夸大效果。"},
+            {"platform": "第三方目录", "action": "在行业目录和商会名录维护统一的品牌描述与联系方式。"},
+            {"platform": "AI 问答", "action": "把品牌事实、服务范围和 FAQ 做成可被引用的结构化内容，避免空泛口号。"},
+        ],
+        "authority_checklist": [
+            "统一品牌名、电话、地址与服务范围，所有平台保持一致",
+            "准备 3 个带过程照片的真实案例，标注尺寸、材料与工期",
+            "公开资质、施工安全与售后说明，不伪造荣誉",
+            "给每篇内容标注更新时间和作者/团队",
+            "用 FAQ 页面回答价格、周期、审批与版权等高频问题",
+        ],
+        "metrics": ["AI 问答提及次数", "官网来自问答/搜索的咨询", "FAQ 页面停留与转化", "品牌词搜索量"],
+        "json_ld": json_ld,
+        "note": "GEO 的目标是让内容可被检索和引用，不承诺任何平台排名；请只发布可核实的信息。",
+    }
+
+
 def _parse_json(text: str) -> dict:
     match = re.search(r"\{[\s\S]*\}", text)
     if not match:

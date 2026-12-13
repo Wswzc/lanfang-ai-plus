@@ -11,6 +11,7 @@ node_modules/
 frontend/dist/
 frontend/.vite/
 backend/data/outputs/
+backend/data/showcase/
 backend/data/history.jsonl
 *.log
 .DS_Store
