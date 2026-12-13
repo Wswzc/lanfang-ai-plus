@@ -1,5 +1,5 @@
 // 启动、路由与全局状态。
-import { api, state, initChrome, pageNames } from "./core.js";
+import { api, billing, state, initChrome, pageNames, refreshBilling } from "./core.js";
 import { renderHome, renderCatalog } from "./pages/home.js";
 import { renderStudio } from "./pages/studio.js";
 import { renderFreegen } from "./pages/freegen.js";
@@ -10,6 +10,7 @@ import { renderSpace, renderStore, renderModel3D } from "./pages/space.js";
 import { renderVideo, renderAgent } from "./pages/media.js";
 import { renderGrowth } from "./pages/growth.js";
 import { renderCases, renderWorkspace, renderGuide } from "./pages/misc.js";
+import { renderPricing } from "./pages/pricing.js";
 import { renderNotFound } from "./pages/misc.js";
 
 const ROUTES = [
@@ -29,6 +30,7 @@ const ROUTES = [
   [/^\/cases$/, () => renderCases()],
   [/^\/workspace$/, () => renderWorkspace()],
   [/^\/guide$/, () => renderGuide()],
+  [/^\/pricing$/, () => renderPricing()],
 ];
 
 function navKey(path) {
@@ -42,6 +44,7 @@ function navKey(path) {
   if (path === "/cases") return "cases";
   if (path === "/workspace") return "workspace";
   if (path === "/guide") return "guide";
+  if (path === "/pricing") return "pricing";
   return "";
 }
 
@@ -57,6 +60,7 @@ async function route() {
   });
   const found = ROUTES.find(([regex]) => regex.test(path));
   if (!found) { renderNotFound(); return; }
+  if (path === "/pricing" && !billing.loaded) await refreshBilling();
   try {
     await found[1](path.match(found[0]));
     const feature = path.startsWith("/studio/") ? (state.meta?.features || []).find((item) => item.id === path.split("/")[2]) : null;

@@ -35,7 +35,7 @@ export function catalogSection(categoryId = activeCategory) {
           <a class="catalog-card" href="#/studio/culture_wall"><span class="cc-art"><img src="/api/showcase/relief_wall.png?width=240" alt="材质报价" loading="lazy"/></span><span class="cc-body"><strong>材质效果 · 报价</strong><small>按面积与工艺估算参考区间</small></span></a>
           <a class="catalog-card" href="#/space"><span class="cc-art"><img src="/api/showcase/store.png?width=240" alt="平面转空间" loading="lazy"/></span><span class="cc-body"><strong>平面转空间</strong><small>把设计稿叠进空间看比例</small></span></a>
           <a class="catalog-card" href="#/model3d"><span class="cc-art"><img src="/api/showcase/model3d.png?width=240" alt="效果图转 3D" loading="lazy"/></span><span class="cc-body"><strong>效果图转 3D</strong><small>导出 OBJ 高度场模型</small></span></a>
-          <a class="catalog-card" href="#/cases"><span class="cc-art"><img src="/api/showcase/packaging.png?width=240" alt="看案例" loading="lazy"/></span><span class="cc-body"><strong>看更多案例</strong><small>12 个虚构提案覆盖常见场景</small></span></a>` : ""}</div>
+          <a class="catalog-card" href="#/cases"><span class="cc-art"><img src="/api/showcase/banner.png?width=240" alt="看案例" loading="lazy"/></span><span class="cc-body"><strong>看更多案例</strong><small>12 个虚构提案覆盖常见场景</small></span></a>` : ""}</div>
       </div>
     </div>
   </section>`;
@@ -71,8 +71,33 @@ function toolsSection() {
   </section>`;
 }
 
-function guideStrip() {
-  return `<section class="guide-strip">
+function trustStrip() {
+  return `<section class="trust-strip">
+    <div class="trust-stat"><b>37</b><span>类广告设计场景</span></div>
+    <div class="trust-stat"><b>26</b><span>个图片处理工具</span></div>
+    <div class="trust-stat"><b>4</b><span>类视频分镜模板</span></div>
+    <div class="trust-stat"><b>12</b><span>个可复用提案案例</span></div>
+    <div class="trust-note">${icon("shield", 14)} 本地渲染不消耗模型成本 · 密钥只留在服务端</div>
+  </section>`;
+}
+
+function pricingTeaser() {
+  return `<section class="pricing-teaser">
+    <div class="pt-copy">
+      <div class="section-kicker">PRICING</div>
+      <h2>先免费跑通一版，再按出稿量升级</h2>
+      <p>体验版送 500 积分；专业版 ¥99/月含 1500 积分，够一家门店客户来回改十版。积分同时用于真实生图、视频分镜与 3D 导出。</p>
+      <div class="pt-actions"><a class="btn primary" href="#/pricing">查看定价与积分 ${icon("arrow", 15)}</a><a class="btn ghost" href="#/studio/culture_wall">免费做一版</a></div>
+    </div>
+    <div class="pt-plans">
+      <div class="pt-plan"><small>体验版</small><b>¥0</b><span>500 积分 / 永久</span></div>
+      <div class="pt-plan hot"><small>专业版</small><b>¥99<em>/月</em></b><span>1500 积分 / 月</span></div>
+      <div class="pt-plan"><small>工作室版</small><b>¥299<em>/月</em></b><span>6000 积分 / 3 席位</span></div>
+    </div>
+  </section>`;
+}
+
+function guideStrip() {  return `<section class="guide-strip">
     <div><div class="section-kicker" style="color:#7ee7ff">GET STARTED</div><h2>四步做出一版能沟通的方案</h2><p>从场景、brief 到方向和下载，全部在本地完成；需要更强视觉时再接入模型。</p><a class="gs-btn" href="#/guide">查看操作教程 ${icon("arrow", 14)}</a></div>
     <div class="guide-steps">${state.meta.guide.map((step) => `<div class="guide-step"><b>${esc(step.step)}</b><strong>${esc(step.title)}</strong><span>${esc(step.body)}</span></div>`).join("")}</div>
   </section>`;
@@ -99,7 +124,7 @@ export function renderHome() {
           <button class="tool-pill" id="hero-logo" type="button">${icon("plus", 14)} Logo</button>
           <button class="tool-pill" id="hero-scene" type="button">${icon("plus", 14)} 现场图</button>
           <button class="tool-pill" type="button" id="hero-fixed">${icon("print", 14)} 固定文案</button>
-          <span class="tool-pill free">${icon("bolt", 14)} 免费专享</span>
+          <span class="tool-pill free">${icon("bolt", 14)} 新用户 500 积分</span>
           <label class="tool-pill ratio">比例
             <select id="hero-ratio" style="border:0;background:transparent;font-size:12px;outline:0;color:#4b5a71;cursor:pointer">
               <option value="smart">智能</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="16:9">16:9</option><option value="9:16">9:16</option>
@@ -117,9 +142,11 @@ export function renderHome() {
     </div>
   </section>
   <div class="container home-sections">
+    ${trustStrip()}
     ${catalogSection()}
     ${videoSection()}
     ${toolsSection()}
+    ${pricingTeaser()}
     ${guideStrip()}
   </div>`;
   bindHome();

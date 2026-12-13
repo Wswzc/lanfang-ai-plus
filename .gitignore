@@ -13,6 +13,8 @@ frontend/.vite/
 backend/data/outputs/
 backend/data/showcase/
 backend/data/history.jsonl
+backend/data/accounts.json
+backend/data/orders.json
 *.log
 .DS_Store
 Thumbs.db

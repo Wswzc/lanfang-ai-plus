@@ -7,6 +7,23 @@ export const state = {
   providerReady: false,
 };
 
+// 计费状态：额度、套餐与消耗规则，由 /api/billing 下发。
+export const billing = { account: null, plans: [], packs: [], costs: {}, loaded: false };
+
+const CLIENT_KEY = "lanfang_client";
+export const clientId = (() => {
+  try {
+    let id = localStorage.getItem(CLIENT_KEY);
+    if (!id) {
+      id = "c-" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(CLIENT_KEY, id);
+    }
+    return id;
+  } catch (error) {
+    return "guest";
+  }
+})();
+
 const ICONS = {
   home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/>',
   wall: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v6M15 10v10M3 16h18"/>',
@@ -82,8 +99,9 @@ export function toast(message) {
 
 async function request(url, options = {}) {
   let response;
+  const headers = { "X-Client-Id": clientId, ...(options.headers || {}) };
   try {
-    response = await fetch(url, options);
+    response = await fetch(url, { ...options, headers });
   } catch (error) {
     throw new Error("无法连接本地服务，请确认后端已启动");
   }
@@ -93,8 +111,16 @@ async function request(url, options = {}) {
     try { data = await response.json(); } catch { data = {}; }
   }
   if (!response.ok) {
-    const detail = data.detail || data.error || (typeof data === "string" ? data : "");
-    throw new Error(typeof detail === "string" ? detail : "请求失败，请稍后重试");
+    const detail = data.detail ?? data.error ?? "";
+    const message = typeof detail === "string" ? detail : (detail && detail.message) || "请求失败，请稍后重试";
+    const error = new Error(message);
+    error.status = response.status;
+    error.data = data;
+    if (response.status === 402) showUpgrade(typeof detail === "object" ? detail : {});
+    throw error;
+  }
+  if ((options.method || "GET").toUpperCase() === "POST" && url.startsWith("/api/") && !url.startsWith("/api/billing")) {
+    refreshBilling();
   }
   return data;
 }
@@ -202,7 +228,7 @@ export const pageNames = {
   home: "首页", studio: "设计工作台", freegen: "自由创作生图", vector: "图片转矢量", tools: "AI 实用工具",
   upscale: "图片转高清", space: "平面转空间", store: "店铺一键装修", model3d: "效果图转 3D", video: "视频生成",
   geo: "AI 智能获客", agent: "AI 技能助手", cases: "案例库", workspace: "工作台", guide: "操作教程", catalog: "场景全案",
-  wall: "文化墙材质效果·报价", gen: "文生图",
+  wall: "文化墙材质效果·报价", gen: "文生图", pricing: "定价与套餐",
 };
 
 export function featureById(id) {
@@ -254,6 +280,54 @@ export function historyKind(kind) {
   })[kind] || kind;
 }
 
+export function applyBilling(data) {
+  billing.account = data.account || billing.account;
+  billing.plans = data.plans || billing.plans;
+  billing.packs = data.packs || billing.packs;
+  billing.costs = data.costs || billing.costs;
+  billing.loaded = true;
+  paintCredit();
+  return billing;
+}
+
+export async function refreshBilling() {
+  try {
+    applyBilling(await request("/api/billing"));
+  } catch (error) {
+    /* 离线或后端未启动时静默，不打断主流程 */
+  }
+  return billing;
+}
+
+function paintCredit() {
+  const chip = document.querySelector("#credit-chip");
+  const account = billing.account;
+  if (!chip) return;
+  if (!account) { chip.hidden = true; return; }
+  chip.hidden = false;
+  chip.innerHTML = `<span class="cc-dot"></span><b>${account.credits}</b> 积分`;
+  chip.title = `${account.plan_name} · 剩余 ${account.credits} 积分 · 点击查看套餐`;
+  chip.classList.toggle("low", account.credits < 40);
+}
+
+export function showUpgrade(detail = {}) {
+  if (document.querySelector("#modal-root .modal-mask")) return;
+  const plans = billing.plans.filter((plan) => !plan.custom && plan.price > 0).slice(0, 2);
+  const balance = detail.balance ?? billing.account?.credits ?? 0;
+  openModal(`
+    <button class="modal-close" data-close aria-label="关闭">×</button>
+    <div class="upgrade-head">
+      <span class="upgrade-badge">${icon("bolt", 13)} 积分不足</span>
+      <h2>把额度补齐，继续出稿</h2>
+      <p>本次需要 <b>${esc(detail.cost ?? "-")}</b> 积分，当前余额 <b>${esc(balance)}</b>。升级套餐或购买加油包后即可继续，演示环境不会真实扣款。</p>
+    </div>
+    <div class="upgrade-plans">${plans.map((plan) => `<a class="upgrade-plan" href="#/pricing"><strong>${esc(plan.name)}</strong><span>¥${plan.price}/月</span><small>每月 ${plan.credits} 积分</small></a>`).join("")}</div>
+    <div class="modal-actions"><button class="btn ghost" data-close>稍后再说</button><a class="btn primary" href="#/pricing">查看全部套餐 ${icon("arrow", 14)}</a></div>
+  `, (modal, close) => {
+    modal.querySelectorAll('a[href="#/pricing"]').forEach((link) => link.addEventListener("click", close));
+  });
+}
+
 export function initChrome() {
   const nav = document.querySelector("#main-nav");
   const toggle = document.querySelector("#menu-toggle");
@@ -278,7 +352,9 @@ export function initChrome() {
   }
   // 客服悬浮卡
   document.querySelectorAll(".dock-min").forEach((button) => button.addEventListener("click", () => {
-    button.closest(".dock-card").classList.toggle("collapsed");
+    const card = button.closest(".dock-card");
+    card.classList.toggle("collapsed");
+    button.textContent = card.classList.contains("collapsed") ? "+" : "−";
   }));
   const reopen = document.querySelector("#dock-reopen");
   if (reopen) reopen.addEventListener("click", () => {
@@ -290,7 +366,9 @@ export function initChrome() {
     catch { toast("客服微信：lanfang-ai"); }
   });
   document.querySelector("#login-btn")?.addEventListener("click", showLogin);
+  document.querySelector("#credit-chip")?.addEventListener("click", () => navTo("#/pricing"));
   document.querySelector("#header-search")?.addEventListener("click", showSearch);
+  refreshBilling();
   document.querySelector("#lightbox")?.addEventListener("click", (event) => {
     if (event.target.id === "lightbox" || event.target.classList.contains("lightbox-close")) closeLightbox();
   });
@@ -336,6 +414,7 @@ export function showSearch() {
       { type: "页面", name: "效果图转 3D", desc: "高度场与 OBJ 导出", href: "#/model3d", icon: "cube" },
       { type: "页面", name: "AI 智能获客", desc: "GEO 内容包", href: "#/geo", icon: "geo" },
       { type: "页面", name: "AI 技能助手", desc: "多轮工具调用", href: "#/agent", icon: "chat" },
+      { type: "页面", name: "定价与套餐", desc: "订阅、积分包与演示支付", href: "#/pricing", icon: "bolt" },
     );
     const paint = (keyword) => {
       const key = (keyword || "").trim().toLowerCase();

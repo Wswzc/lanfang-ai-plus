@@ -13,7 +13,7 @@
   <meta property="og:description" content="广告行业 AI 设计工作台：设计提案、空间预览、图片工具、视频分镜与 AI 获客。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23165DFF'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3E岚%3C/text%3E%3C/svg%3E" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"岚坊AI+","description":"面向广告行业的AI设计工具平台","potentialAction":{"@type":"SearchAction","target":"/#/search?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
-  <link rel="stylesheet" href="/static/app.css" />
+  <link rel="stylesheet" href="/static/app.css?v=20261213b" />
 </head>
 <body>
   <header class="site-header" id="site-header">
@@ -48,9 +48,10 @@
         <a href="#/geo" data-nav="geo">AI智能获客</a>
         <a href="#/cases" data-nav="cases">案例库</a>
         <a href="#/workspace" data-nav="workspace">工作台</a>
-        <a href="#/guide" data-nav="guide">定制合作</a>
+        <a href="#/pricing" data-nav="pricing" class="nav-price">定价</a>
       </nav>
       <div class="header-actions">
+        <button class="credit-chip" id="credit-chip" type="button" hidden>积分</button>
         <button class="icon-btn header-search" id="header-search" aria-label="搜索功能">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
         </button>
@@ -74,6 +75,7 @@
       </div>
       <div class="footer-links">
         <a href="#/guide">操作教程</a>
+        <a href="#/pricing">定价与套餐</a>
         <a href="#/cases">案例库</a>
         <a href="#/tools">图片工具</a>
         <a href="#/geo">AI 获客</a>
@@ -84,8 +86,8 @@
   </footer>
 
   <aside class="support-dock" id="support-dock">
-    <section class="dock-card">
-      <div class="dock-head"><span>联系客服</span><button class="dock-min" data-dock="support" aria-label="收起">−</button></div>
+    <section class="dock-card collapsed">
+      <div class="dock-head"><span>联系客服</span><button class="dock-min" data-dock="support" aria-label="展开">+</button></div>
       <div class="dock-body">
         <div class="qr-fake" aria-label="演示二维码"><span class="qr-corner a"></span><span class="qr-corner b"></span><span class="qr-corner c"></span><i></i></div>
         <p>微信扫一扫联系客服</p>
@@ -93,8 +95,8 @@
         <small class="dock-tip">演示二维码，不可真实扫描</small>
       </div>
     </section>
-    <section class="dock-card dock-guide">
-      <div class="dock-head"><span>操作教程<em>（新手必看）</em></span><button class="dock-min" data-dock="guide" aria-label="收起">−</button></div>
+    <section class="dock-card dock-guide collapsed">
+      <div class="dock-head"><span>操作教程<em>（新手必看）</em></span><button class="dock-min" data-dock="guide" aria-label="展开">+</button></div>
       <div class="dock-body">
         <p class="dock-desc">从选择场景、填写 brief 到下载提案，四步走完。</p>
         <a class="dock-action" href="#/guide">立即查看</a>
@@ -109,6 +111,6 @@
     <button class="lightbox-close" aria-label="关闭">×</button>
     <img alt="作品预览" />
   </div>
-  <script type="module" src="/static/js/main.js"></script>
+  <script type="module" src="/static/js/main.js?v=20261213b"></script>
 </body>
 </html>

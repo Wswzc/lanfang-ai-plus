@@ -14,6 +14,7 @@ from app.main import app
 def client(tmp_path, monkeypatch):
     for name in ("IMAGE_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY", "UPSCALE_API_KEY", "UPSCALE_API_BASE"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(storage, "DATA", tmp_path)
     monkeypatch.setattr(storage, "OUT", tmp_path / "outputs")
     monkeypatch.setattr(storage, "HISTORY", tmp_path / "history.jsonl")
     monkeypatch.setattr(showcase, "CACHE", tmp_path / "showcase")

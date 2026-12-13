@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from app import (
     agent,
+    billing,
     cases,
     catalog,
     config,
@@ -40,6 +41,17 @@ from app import (
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = ROOT / "frontend"
 
+
+class NoCacheStatic(StaticFiles):
+    """静态资源强制协商缓存，避免改了前端仍加载旧脚本。"""
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "no-cache, must-revalidate"
+        return response
+
+
 app = FastAPI(title="岚坊 AI+ 广告设计工作台", version="1.0.0", description="广告设计提案、空间预览、图片工具、视频分镜与 AI 获客")
 app.add_middleware(
     CORSMiddleware,
@@ -51,7 +63,7 @@ app.add_middleware(
 storage.ensure()
 app.mount("/outputs", StaticFiles(directory=str(storage.OUT)), name="outputs")
 if (FRONTEND / "public").is_dir():
-    app.mount("/static", StaticFiles(directory=str(FRONTEND / "public")), name="static")
+    app.mount("/static", NoCacheStatic(directory=str(FRONTEND / "public")), name="static")
 
 RATIO_SIZES = {
     "1:1": (1024, 1024),
@@ -130,6 +142,39 @@ class AgentRequest(BaseModel):
     context: dict[str, Any] = Field(default_factory=dict)
 
 
+class OrderRequest(BaseModel):
+    item_id: str = Field(max_length=40)
+    cycle: str = Field(default="month", max_length=10)
+
+
+class PayRequest(BaseModel):
+    order_id: str = Field(max_length=40)
+
+
+class RedeemRequest(BaseModel):
+    code: str = Field(max_length=40)
+
+
+def _client(x_client_id: Optional[str]) -> str:
+    return (x_client_id or "guest").strip()[:64] or "guest"
+
+
+def _charge(client: str, action: str, units: int = 1) -> None:
+    try:
+        billing.charge(client, action, units)
+    except billing.InsufficientCredits as exc:
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "code": "insufficient_credits",
+                "message": "积分不足：本次需要 {cost} 积分，当前余额 {balance}。升级套餐或购买加油包后可继续。".format(cost=exc.cost, balance=exc.balance),
+                "cost": exc.cost,
+                "balance": exc.balance,
+                "action": exc.action,
+            },
+        ) from exc
+
+
 def _png_bytes(image: Image.Image) -> bytes:
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
@@ -195,7 +240,7 @@ def home():
     index = FRONTEND / "index.html"
     if not index.is_file():
         return HTMLResponse("<h1>岚坊 AI+</h1><p>前端文件还未安装。</p>", status_code=503)
-    return HTMLResponse(index.read_text(encoding="utf-8"))
+    return HTMLResponse(index.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/health")
@@ -247,10 +292,14 @@ def showcase_image(feature_id: str, width: int = 640):
 
 
 @app.post("/api/design/generate")
-def generate_design(request: DesignRequest):
+def generate_design(request: DesignRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
     feature = catalog.get(request.scene)
     if feature is None:
         raise HTTPException(status_code=400, detail="不支持的设计类型")
+    client = _client(x_client_id)
+    _charge(client, "design", request.variants)
+    if request.use_ai and config.image_ready():
+        _charge(client, "freegen", 1)
     outputs = []
     warning = "图像服务未配置密钥；当前使用本地提案渲染。" if request.use_ai and not config.image_ready() else ""
     prompt = _design_prompt(feature, request)
@@ -330,7 +379,8 @@ def design_quote(request: QuoteRequest):
 
 
 @app.post("/api/freegen")
-def free_generate(request: FreeGenRequest):
+def free_generate(request: FreeGenRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    _charge(_client(x_client_id), "freegen", request.count)
     items = []
     warning = ""
     reference_image = None
@@ -354,10 +404,11 @@ def free_generate(request: FreeGenRequest):
 
 
 @app.post("/api/space/compose")
-async def compose_space(file: UploadFile = File(...), space: str = Form("lobby"), lighting: str = Form("day")):
+async def compose_space(file: UploadFile = File(...), space: str = Form("lobby"), lighting: str = Form("day"), x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
     image = await _image(file)
     if space not in render_space.ROOM_BUILDERS:
         raise HTTPException(status_code=400, detail="不支持的空间类型")
+    _charge(_client(x_client_id), "space")
     try:
         rendered = render_space.compose_wall(image, space, lighting)
     except Exception as exc:
@@ -375,8 +426,10 @@ async def render_store(
     industry: str = Form("餐饮"),
     extra: str = Form(""),
     use_ai: bool = Form(False),
+    x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id"),
 ):
     floorplan = await _image(file) if file is not None else None
+    _charge(_client(x_client_id), "store")
     rendered = store.render_store(brand, style, industry, extra, floorplan)
     source = "local"
     if use_ai and config.image_ready():
@@ -391,8 +444,9 @@ async def render_store(
 
 
 @app.post("/api/model3d")
-async def to_3d(file: UploadFile = File(...), brand: str = Form(""), strength: float = Form(1.0)):
+async def to_3d(file: UploadFile = File(...), brand: str = Form(""), strength: float = Form(1.0), x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
     image = await _image(file)
+    _charge(_client(x_client_id), "model3d")
     result = model3d.convert(image, brand, strength)
     storage.ensure()
     name = "model-" + uuid.uuid4().hex[:10]
@@ -426,9 +480,11 @@ async def run_image_tool(
     instruction: str = Form(""),
     ratio: float = Form(0.0),
     region: str = Form(""),
+    x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id"),
 ):
     if tool_id not in image_ops.TOOL_NAMES:
         raise HTTPException(status_code=404, detail="没有这个图片工具")
+    _charge(_client(x_client_id), "tool")
     image = await _image(file)
     extras = []
     for item in (second, third, fourth):
@@ -467,8 +523,9 @@ async def run_image_tool(
 
 
 @app.post("/api/vectorize")
-async def vectorize_image(file: UploadFile = File(...), colors: int = Form(8), mode: str = Form("layers")):
+async def vectorize_image(file: UploadFile = File(...), colors: int = Form(8), mode: str = Form("layers"), x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
     image = await _image(file)
+    _charge(_client(x_client_id), "vector")
     try:
         if mode == "line":
             svg, count = vectorize.vectorize_line(image)
@@ -492,8 +549,9 @@ async def vectorize_image(file: UploadFile = File(...), colors: int = Form(8), m
 
 
 @app.post("/api/upscale")
-async def upscale_image(file: UploadFile = File(...), scale: int = Form(2)):
+async def upscale_image(file: UploadFile = File(...), scale: int = Form(2), x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
     image = await _image(file)
+    _charge(_client(x_client_id), "upscale")
     try:
         result, source = upscale.upscale(image, scale)
     except Exception as exc:
@@ -504,7 +562,8 @@ async def upscale_image(file: UploadFile = File(...), scale: int = Form(2)):
 
 
 @app.post("/api/video/generate")
-def generate_video(request: VideoRequest):
+def generate_video(request: VideoRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    _charge(_client(x_client_id), "video")
     try:
         result = video.generate(request.kind, request.brand, request.prompt, request.duration)
     except ValueError as exc:
@@ -523,34 +582,79 @@ def generate_video(request: VideoRequest):
 
 
 @app.post("/api/growth/copy")
-def create_copy(request: CopyRequest):
+def create_copy(request: CopyRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    _charge(_client(x_client_id), "copy")
     result = growth.make_copy(**request.model_dump())
     storage.remember("copy", {"brand": request.brand, "industry": request.industry})
     return result
 
 
 @app.post("/api/growth/lead-plan")
-def create_lead_plan(request: LeadRequest):
+def create_lead_plan(request: LeadRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    _charge(_client(x_client_id), "lead")
     result = growth.make_lead_plan(**request.model_dump())
     storage.remember("lead_plan", {"industry": request.industry, "city": request.city})
     return result
 
 
 @app.post("/api/growth/geo-plan")
-def create_geo_plan(request: GeoRequest):
+def create_geo_plan(request: GeoRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    _charge(_client(x_client_id), "geo")
     result = growth.geo_plan(**request.model_dump())
     storage.remember("geo_plan", {"brand": request.brand, "industry": request.industry})
     return result
 
 
 @app.post("/api/agent")
-def chat_agent(request: AgentRequest):
+def chat_agent(request: AgentRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    _charge(_client(x_client_id), "agent")
     try:
         result = agent.respond(request.message, request.context)
         storage.remember("agent", {"message": request.message[:160], "tools": [item.get("name") for item in result.get("tool_calls", [])]})
         return result
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/billing")
+def billing_info(x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    return billing.payload(_client(x_client_id))
+
+
+@app.get("/api/billing/orders")
+def billing_orders(limit: int = 20, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    return {"items": billing.list_orders(_client(x_client_id), limit)}
+
+
+@app.post("/api/billing/order")
+def billing_order(request: OrderRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    try:
+        order = billing.create_order(_client(x_client_id), request.item_id, request.cycle)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "order": order,
+        "pay_hint": "演示环境：点击「模拟支付成功」即可完成闭环，不会产生真实扣款。",
+        "channels": ["微信支付", "支付宝", "对公转账"],
+    }
+
+
+@app.post("/api/billing/pay")
+def billing_pay(request: PayRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    try:
+        order = billing.pay_order(request.order_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"order": order, "billing": billing.payload(_client(x_client_id))}
+
+
+@app.post("/api/billing/redeem")
+def billing_redeem(request: RedeemRequest, x_client_id: Optional[str] = Header(default=None, alias="X-Client-Id")):
+    try:
+        row = billing.redeem(_client(x_client_id), request.code)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"credits": row["credits"], "billing": billing.payload(_client(x_client_id))}
 
 
 @app.get("/api/history")
